@@ -1,0 +1,98 @@
+version: "3.9"
+
+services:
+
+  # ── MySQL ──────────────────────────────────────────────
+  mysql:
+    image: mysql:8.2
+    container_name: cc_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE:      collegeconnect
+      MYSQL_USER:          ccuser
+      MYSQL_PASSWORD:      ccpassword
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── MongoDB ────────────────────────────────────────────
+  mongodb:
+    image: mongo:7.0
+    container_name: cc_mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: collegeconnect_activity
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis ──────────────────────────────────────────────
+  redis:
+    image: redis:7.2-alpine
+    container_name: cc_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ── User Service ───────────────────────────────────────
+  user-service:
+    build: .
+    container_name: cc_user_service
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      MYSQL_HOST:     mysql
+      MYSQL_PORT:     3306
+      MYSQL_DB:       collegeconnect
+      MYSQL_USER:     ccuser
+      MYSQL_PASSWORD: ccpassword
+      MONGO_HOST:     mongodb
+      MONGO_PORT:     27017
+      MONGO_DB:       collegeconnect_activity
+      REDIS_HOST:     redis
+      REDIS_PORT:     6379
+      JWT_SECRET:     ${JWT_SECRET:-change-this-secret-in-production-must-be-32-chars}
+      MAIL_HOST:      ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_USERNAME:  ${MAIL_USERNAME:-}
+      MAIL_PASSWORD:  ${MAIL_PASSWORD:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY:    ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      # Discussion / WebSocket
+      WS_ALLOWED_ORIGINS:       ${WS_ALLOWED_ORIGINS:-http://localhost:3000}
+      AGORA_APP_ID:             ${AGORA_APP_ID:-}
+      AGORA_APP_CERTIFICATE:    ${AGORA_APP_CERTIFICATE:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
+  mongo_data:
+  redis_data:

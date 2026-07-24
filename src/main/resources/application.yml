@@ -1,0 +1,114 @@
+# ─────────────────────────────────────────────
+#  CollegeConnect — User Service Configuration
+# ─────────────────────────────────────────────
+
+server:
+  port: 8080
+  servlet:
+    context-path: /api/v1
+
+spring:
+  application:
+    name: user-service
+
+  # ── MySQL (JPA) ──────────────────────────────
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:hebatia}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:nfrhor}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: update          # use Flyway for migrations — never auto create in prod
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+        default_batch_fetch_size: 20
+
+  flyway:
+    enabled: false
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  # ── MongoDB ──────────────────────────────────
+  data:
+    mongodb:
+      uri: mongodb://${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DB:hebatia}
+      auto-index-creation: true
+
+    # ── Redis ──────────────────────────────────
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 10
+          max-idle: 5
+          min-idle: 1
+
+  # ── Mail ─────────────────────────────────────
+  mail:
+    host: ${MAIL_HOST:smtp-relay.brevo.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:a4924e001@smtp-brevo.com}
+    password: ${MAIL_PASSWORD:G8IZMAVpg9Bv2W5L}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+# ── JWT ──────────────────────────────────────────
+jwt:
+  secret: ${JWT_SECRET:your-super-secret-key-must-be-at-least-256-bits-long-replace-in-production}
+  access-token-expiry-ms: 900000        # 15 minutes
+  refresh-token-expiry-ms: 2592000000   # 30 days
+
+# ── Cloudinary ───────────────────────────────────
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:your-cloud-name}
+  api-key: ${CLOUDINARY_API_KEY:your-api-key}
+  api-secret: ${CLOUDINARY_API_SECRET:your-api-secret}
+
+# ── App ──────────────────────────────────────────
+app:
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  otp-expiry-minutes: 10
+  password-reset-expiry-minutes: 30
+  max-avatar-size-mb: 5
+
+# ── Discussion / WebSocket ────────────────────────
+discussion:
+  websocket:
+    endpoint: /ws
+    allowed-origins: ${WS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:8080}
+  message:
+    max-history-size: 100          # messages per page
+    typing-timeout-seconds: 5
+    max-content-length: 4000
+  live-session:
+    # External streaming provider token (Agora / Livekit / Jitsi)
+    agora-app-id: ${AGORA_APP_ID:}
+    agora-app-certificate: ${AGORA_APP_CERTIFICATE:}
+    stream-token-expiry-seconds: 3600
+    max-viewers-default: 500
+
+# ── Logging ──────────────────────────────────────
+logging:
+  level:
+    com.collegeconnect: DEBUG
+    org.springframework.security: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
